@@ -1,0 +1,13 @@
+{
+  "run_name": "sweep_resnet18_e25_blr0p0001_hlr0p002",
+  "best_val_acc": 0.9264705882352942,
+  "test_acc": 0.8994958529842251,
+  "best_epoch": 13,
+  "model_name": "resnet18",
+  "pretrained": true,
+  "attention": "none",
+  "epochs": 25,
+  "batch_size": 32,
+  "backbone_lr": 0.0001,
+  "head_lr": 0.002
+}

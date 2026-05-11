@@ -1,0 +1,13 @@
+{
+  "run_name": "smoke_baseline_resnet18_pretrained",
+  "best_val_acc": 0.5558823529411765,
+  "test_acc": 0.5329321840949748,
+  "best_epoch": 1,
+  "model_name": "resnet18",
+  "pretrained": true,
+  "attention": "none",
+  "epochs": 1,
+  "batch_size": 32,
+  "backbone_lr": 0.0001,
+  "head_lr": 0.001
+}

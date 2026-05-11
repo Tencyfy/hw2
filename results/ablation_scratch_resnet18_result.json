@@ -1,0 +1,13 @@
+{
+  "run_name": "ablation_scratch_resnet18",
+  "best_val_acc": 0.3764705882352941,
+  "test_acc": 0.3363148479427549,
+  "best_epoch": 22,
+  "model_name": "resnet18",
+  "pretrained": false,
+  "attention": "none",
+  "epochs": 25,
+  "batch_size": 32,
+  "backbone_lr": 0.0001,
+  "head_lr": 0.001
+}

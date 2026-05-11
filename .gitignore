@@ -1,0 +1,33 @@
+# Model weights / checkpoints
+*.pt
+*.pth
+*.ckpt
+
+# Training outputs (optional heavy artifacts)
+results/*_best.pt
+
+# Final report generated files (keep .tex source)
+report_assignment2.pdf
+report_assignment2.aux
+report_assignment2.log
+report_assignment2.out
+report_assignment2.toc
+report_assignment2.fls
+report_assignment2.fdb_latexmk
+report_assignment2.synctex.gz
+
+# LaTeX generic temp files
+*.aux
+*.log
+*.out
+*.toc
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+
+# Local dataset and generated figures
+102flowers/
+figures/
+
+# Dataset metadata files
+*.mat

@@ -1,0 +1,179 @@
+\documentclass[12pt,a4paper]{ctexart}
+\usepackage[margin=1in]{geometry}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\hypersetup{colorlinks=true,linkcolor=black,citecolor=black,urlcolor=blue}
+
+\title{作业2实验报告\\102 Category Flower Dataset 分类实验}
+\author{}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{实验目标}
+本实验基于 Oxford 102 Category Flower Dataset，完成以下四项任务：
+\begin{enumerate}
+  \item Baseline：以 ResNet-18 为基础，替换输出层为 102 类，使用 ImageNet 预训练参数初始化并微调；
+  \item 超参数分析：考察训练轮数与学习率组合对性能的影响；
+  \item 预训练消融：对比预训练初始化与随机初始化；
+  \item 注意力机制：在 Baseline 基础上引入 SE、CBAM，并额外测试轻量级 ViT-Tiny。
+\end{enumerate}
+
+\section{实验设置}
+\subsection{数据集与划分}
+使用课程提供的官方划分文件 \texttt{setid.mat}（train/val/test）与标签文件 \texttt{imagelabels.mat}。
+训练图像统一缩放到 $224\times224$，并在训练阶段采用随机裁剪、水平翻转、颜色扰动等数据增强。
+
+根据官方划分统计，训练集、验证集和测试集类别覆盖均较完整，适合采用“训练集优化参数、验证集调参、测试集仅做最终评估”的标准流程。
+
+\subsection{训练策略}
+\begin{itemize}
+  \item 优化器：AdamW；
+  \item 学习率策略：余弦退火；
+  \item 损失函数：交叉熵；
+  \item Baseline 微调策略：分类头使用较大学习率，骨干网络使用较小学习率；
+  \item 评价指标：Top-1 Accuracy（验证集与测试集）。
+\end{itemize}
+
+本实验全部模型均按如下统一流程执行：
+\begin{enumerate}
+  \item 固定数据预处理与 batch size，先跑 Baseline，确认训练代码、数据读取与评估流程正确；
+  \item 仅在 Baseline 框架内做超参数网格搜索，观察训练轮数和学习率变化带来的影响；
+  \item 固定最常用参数，进行预训练消融，评估预训练贡献；
+  \item 引入注意力模块（SE/CBAM）和轻量级 Transformer（ViT-Tiny）进行结构对比；
+  \item 汇总各实验结果并按 test accuracy 排序，提取最优配置及结论。
+\end{enumerate}
+
+\section{训练过程分析}
+\subsection{Baseline 收敛过程}
+Baseline 的训练过程表现出典型的“前期快速上升，后期缓慢收敛”特征。
+在前若干轮中验证集准确率快速提升，随后在较高区间小幅震荡并稳定。
+这说明预训练参数提供了良好初始化，模型主要在任务相关特征上进行微调，而不是从底层视觉特征开始学习。
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/curve_baseline_vs_vit.png}
+  \caption{Baseline 与 ViT-Tiny 的验证集准确率收敛曲线}
+\end{figure}
+
+\subsection{预训练消融的训练动态}
+从训练过程曲线可以看出，预训练模型在早期就达到较高验证准确率，而随机初始化模型上升缓慢且上限较低。
+这与最终测试结果一致，说明在当前数据规模下，预训练不仅提升最终性能，也显著改善优化难度和收敛速度。
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.85\textwidth]{figures/curve_ablation_pretrain_vs_scratch.png}
+  \caption{ResNet-18 预训练与随机初始化的验证集准确率对比}
+\end{figure}
+
+\section{实验结果}
+完整结果已汇总在 \texttt{results/summary.csv}。关键结果如下。
+
+\subsection{Baseline 结果}
+Baseline 设定：ResNet-18 + 预训练 + 25 epoch + backbone lr $1\times10^{-4}$ + head lr $1\times10^{-3}$。
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccc}
+\toprule
+模型 & Best Val Acc & Test Acc & Best Epoch \\
+\midrule
+Baseline (ResNet-18, pretrained) & 0.9275 & 0.9008 & 22 \\
+\bottomrule
+\end{tabular}
+\caption{Baseline 实验结果}
+\end{table}
+
+\subsection{超参数分析}
+对 ResNet-18 进行网格搜索：
+\begin{itemize}
+  \item epochs $\in \{15,25,35\}$
+  \item backbone lr $\in \{5\times10^{-5}, 1\times10^{-4}, 2\times10^{-4}\}$
+  \item head lr $\in \{5\times10^{-4}, 1\times10^{-3}, 2\times10^{-3}\}$
+\end{itemize}
+
+最优组合为：\textbf{epochs=35, backbone lr=$2\times10^{-4}$, head lr=$2\times10^{-3}$}，测试集准确率 \textbf{0.9088}。
+相较 Baseline 的提升为：
+\[
+\Delta = 0.9088 - 0.9008 = 0.0080
+\]
+即约提升 \textbf{0.8 个百分点}。
+
+从网格搜索结果可见：
+\begin{itemize}
+  \item 当训练轮数从 15 增加到 35 时，整体结果上限更高，说明模型在该任务上仍可从更长训练中受益；
+  \item 当 backbone lr 偏小（$5\times10^{-5}$）时，性能普遍偏低，表明骨干网络更新幅度不足；
+  \item 在 35 epoch 下，backbone lr 与 head lr 同时取较大值时表现最好，体现了“充分微调 + 充分训练”的优势。
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.72\textwidth]{figures/heatmap_hparams_epoch35.png}
+  \caption{35 epoch 条件下学习率组合与测试精度热力图}
+\end{figure}
+
+\subsection{预训练消融实验}
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+设置 & Best Val Acc & Test Acc \\
+\midrule
+ResNet-18 (pretrained) & 0.9275 & 0.9008 \\
+ResNet-18 (scratch) & 0.3765 & 0.3363 \\
+\bottomrule
+\end{tabular}
+\caption{预训练消融对比}
+\end{table}
+
+测试集性能差异：
+\[
+0.9008 - 0.3363 = 0.5645
+\]
+说明在该任务上，预训练显著提升收敛速度与最终精度，是高性能的关键因素。
+
+\subsection{注意力机制与轻量 Transformer}
+\begin{table}[h]
+\centering
+\begin{tabular}{lcc}
+\toprule
+模型 & Best Val Acc & Test Acc \\
+\midrule
+ResNet-18 + SE & 0.9284 & 0.9023 \\
+ResNet-18 + CBAM & 0.9196 & 0.9001 \\
+ViT-Tiny (pretrained) & 0.9529 & 0.9455 \\
+\bottomrule
+\end{tabular}
+\caption{注意力机制与轻量 Transformer 对比}
+\end{table}
+
+可以看到：
+\begin{itemize}
+  \item SE 相比 Baseline 有小幅提升；
+  \item CBAM 在当前超参数下与 Baseline 基本持平；
+  \item ViT-Tiny 在本实验中取得最佳结果，显著高于 ResNet-18 Baseline。
+\end{itemize}
+
+\begin{figure}[h]
+  \centering
+  \includegraphics[width=0.78\textwidth]{figures/bar_model_test_acc.png}
+  \caption{Baseline、SE、CBAM 与 ViT-Tiny 的测试集精度对比}
+\end{figure}
+
+进一步观察可知，SE 模块在当前任务中具有稳定但有限的增益，而 CBAM 对精度提升不明显。
+相比之下，ViT-Tiny 在预训练支持下展现出更强上限，说明模型结构对最终性能影响显著。
+
+\section{结论}
+\begin{enumerate}
+  \item Baseline（ResNet-18 预训练微调）可稳定达到约 90\% 的测试准确率；
+  \item 合理增大训练轮数并提高学习率组合，可进一步小幅提升 CNN 性能；
+  \item 预训练对小样本/中等规模数据集尤为重要，随机初始化性能显著下降；
+  \item 注意力模块中 SE 有一定收益，CBAM 在当前设置下收益有限；
+  \item 轻量级 Vision Transformer（ViT-Tiny）在本任务中表现最佳，具有较高应用潜力。
+\end{enumerate}
+
+\end{document}

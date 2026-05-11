@@ -1,0 +1,118 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import pandas as pd
+
+
+ROOT = Path(__file__).resolve().parents[1]
+RESULTS = ROOT / "results"
+FIGURES = ROOT / "figures"
+
+
+def load_history(run_name: str) -> pd.DataFrame:
+    p = RESULTS / f"{run_name}_history.json"
+    with p.open("r", encoding="utf-8") as f:
+        data = json.load(f)
+    return pd.DataFrame(data)
+
+
+def line_baseline_vs_vit() -> None:
+    baseline = load_history("baseline_resnet18_pretrained")
+    vit = load_history("vit_tiny_pretrained")
+
+    plt.figure(figsize=(8, 5))
+    plt.plot(baseline["epoch"], baseline["val_acc"], label="ResNet18 Baseline", linewidth=2)
+    plt.plot(vit["epoch"], vit["val_acc"], label="ViT-Tiny", linewidth=2)
+    plt.xlabel("Epoch")
+    plt.ylabel("Validation Accuracy")
+    plt.title("Validation Accuracy Curve: Baseline vs ViT-Tiny")
+    plt.grid(alpha=0.3)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(FIGURES / "curve_baseline_vs_vit.png", dpi=180)
+    plt.close()
+
+
+def line_ablation() -> None:
+    pre = load_history("ablation_pretrained_resnet18")
+    scr = load_history("ablation_scratch_resnet18")
+
+    plt.figure(figsize=(8, 5))
+    plt.plot(pre["epoch"], pre["val_acc"], label="Pretrained", linewidth=2)
+    plt.plot(scr["epoch"], scr["val_acc"], label="Scratch", linewidth=2)
+    plt.xlabel("Epoch")
+    plt.ylabel("Validation Accuracy")
+    plt.title("Ablation: Pretrained vs Scratch (ResNet18)")
+    plt.grid(alpha=0.3)
+    plt.legend()
+    plt.tight_layout()
+    plt.savefig(FIGURES / "curve_ablation_pretrain_vs_scratch.png", dpi=180)
+    plt.close()
+
+
+def bar_attention_and_models() -> None:
+    summary = pd.read_csv(RESULTS / "summary.csv")
+    targets = [
+        "baseline_resnet18_pretrained",
+        "attn_se_resnet18",
+        "attn_cbam_resnet18",
+        "vit_tiny_pretrained",
+    ]
+    df = summary[summary["run_name"].isin(targets)].copy()
+    order = targets
+    df["run_name"] = pd.Categorical(df["run_name"], categories=order, ordered=True)
+    df = df.sort_values("run_name")
+
+    plt.figure(figsize=(8, 5))
+    plt.bar(df["run_name"], df["test_acc"], color=["#4e79a7", "#59a14f", "#e15759", "#f28e2b"])
+    plt.ylim(0.3, 1.0)
+    plt.ylabel("Test Accuracy")
+    plt.title("Model Comparison on Test Set")
+    plt.xticks(rotation=20)
+    for x, y in zip(df["run_name"], df["test_acc"]):
+        plt.text(x, y + 0.01, f"{y:.4f}", ha="center", fontsize=9)
+    plt.tight_layout()
+    plt.savefig(FIGURES / "bar_model_test_acc.png", dpi=180)
+    plt.close()
+
+
+def heatmap_hparams() -> None:
+    summary = pd.read_csv(RESULTS / "summary.csv")
+    sweep = summary[summary["run_name"].str.startswith("sweep_")].copy()
+    subset = sweep[sweep["epochs"] == 35]
+
+    pivot = subset.pivot_table(index="backbone_lr", columns="head_lr", values="test_acc", aggfunc="mean")
+    pivot = pivot.sort_index().sort_index(axis=1)
+
+    plt.figure(figsize=(7, 5))
+    im = plt.imshow(pivot.values, aspect="auto")
+    plt.colorbar(im, label="Test Accuracy")
+    plt.yticks(range(len(pivot.index)), [f"{v:.0e}" for v in pivot.index])
+    plt.xticks(range(len(pivot.columns)), [f"{v:.0e}" for v in pivot.columns])
+    plt.xlabel("Head LR")
+    plt.ylabel("Backbone LR")
+    plt.title("Hyperparameter Effect (Epochs=35)")
+
+    for i in range(pivot.shape[0]):
+        for j in range(pivot.shape[1]):
+            plt.text(j, i, f"{pivot.values[i, j]:.4f}", ha="center", va="center", color="white", fontsize=9)
+
+    plt.tight_layout()
+    plt.savefig(FIGURES / "heatmap_hparams_epoch35.png", dpi=180)
+    plt.close()
+
+
+def main() -> None:
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    line_baseline_vs_vit()
+    line_ablation()
+    bar_attention_and_models()
+    heatmap_hparams()
+    print("Saved figures to:", FIGURES)
+
+
+if __name__ == "__main__":
+    main()

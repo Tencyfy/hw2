@@ -1,0 +1,13 @@
+{
+  "run_name": "attn_se_resnet18",
+  "best_val_acc": 0.9284313725490196,
+  "test_acc": 0.902260530167507,
+  "best_epoch": 21,
+  "model_name": "resnet18",
+  "pretrained": true,
+  "attention": "se",
+  "epochs": 25,
+  "batch_size": 32,
+  "backbone_lr": 0.0001,
+  "head_lr": 0.001
+}
