@@ -68,14 +68,39 @@ def parse_args():
     parser.add_argument("--head-lr", type=float, default=1e-3)
     parser.add_argument("--weight-decay", type=float, default=1e-4)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--device", type=str, default="auto", choices=["auto", "cpu", "cuda"])
     return parser.parse_args()
+
+
+def resolve_device(device_arg: str) -> torch.device:
+    if device_arg == "cpu":
+        return torch.device("cpu")
+
+    if device_arg == "cuda":
+        if not torch.cuda.is_available():
+            raise RuntimeError("CUDA requested but not available")
+        return torch.device("cuda")
+
+    # auto mode: prefer CUDA only if available and architecture is supported by current build.
+    if torch.cuda.is_available():
+        cap = torch.cuda.get_device_capability(0)
+        sm_tag = f"sm_{cap[0]}{cap[1]}"
+        arch_list = torch.cuda.get_arch_list()
+        if sm_tag in arch_list:
+            return torch.device("cuda")
+        print(
+            f"CUDA device capability {sm_tag} not supported by current PyTorch build "
+            f"({arch_list}). Falling back to CPU."
+        )
+
+    return torch.device("cpu")
 
 
 def main():
     args = parse_args()
     set_seed(args.seed)
 
-    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    device = resolve_device(args.device)
     train_loader, val_loader, test_loader = build_dataloaders(
         root_dir=args.data_root,
         image_size=args.image_size,

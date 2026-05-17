@@ -76,6 +76,7 @@ if __name__ == "__main__":
         "15",
         "25",
         "35",
+        "50",
         "--backbone-lr-list",
         "5e-5",
         "1e-4",
@@ -191,6 +192,29 @@ if __name__ == "__main__":
         [
             "--model",
             "vit_tiny",
+            "--pretrained",
+            "--attention",
+            "none",
+            "--epochs",
+            "25",
+            "--batch-size",
+            str(args.batch_size),
+            "--num-workers",
+            str(args.num_workers),
+            "--backbone-lr",
+            "1e-4",
+            "--head-lr",
+            "1e-3",
+        ],
+    )
+
+    run_train_if_needed(
+        python_exec,
+        output_dir,
+        "swin_t_pretrained",
+        [
+            "--model",
+            "swin_t",
             "--pretrained",
             "--attention",
             "none",

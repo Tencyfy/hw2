@@ -1,22 +1,20 @@
+# Python caches
+__pycache__/
+*.py[cod]
+
 # Model weights / checkpoints
 *.pt
 *.pth
 *.ckpt
 
-# Training outputs (optional heavy artifacts)
-results/*_best.pt
+# Experiment outputs and generated analysis artifacts
+results/
+figures/
 
-# Final report generated files (keep .tex source)
+# Generated reports and LaTeX sources
 report_assignment2.pdf
-report_assignment2.aux
-report_assignment2.log
-report_assignment2.out
-report_assignment2.toc
-report_assignment2.fls
-report_assignment2.fdb_latexmk
-report_assignment2.synctex.gz
-
-# LaTeX generic temp files
+report_assignment2.tex
+HW2_*.pdf
 *.aux
 *.log
 *.out
@@ -25,9 +23,12 @@ report_assignment2.synctex.gz
 *.fdb_latexmk
 *.synctex.gz
 
-# Local dataset and generated figures
+# Local dataset files
 102flowers/
-figures/
-
-# Dataset metadata files
 *.mat
+
+# Non-core one-off helper scripts
+scripts/finalize_epoch50_and_swin.py
+scripts/finalize_new_experiments.py
+scripts/generate_hparam_table.py
+scripts/upload_history_to_wandb.py
